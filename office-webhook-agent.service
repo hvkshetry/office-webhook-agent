@@ -1,0 +1,16 @@
+[Unit]
+Description=Office Webhook Agent - Claude Agent SDK
+After=network.target
+
+[Service]
+Type=simple
+User=hvksh
+WorkingDirectory=/home/hvksh/agents/office-webhook-agent
+Environment="PATH=/home/hvksh/.nvm/versions/node/v22.14.0/bin:/home/hvksh/agents/office-webhook-agent/venv/bin:/usr/bin"
+Environment="HOME=/home/hvksh"
+ExecStart=/home/hvksh/agents/office-webhook-agent/venv/bin/uvicorn src.main:app --host 0.0.0.0 --port 8000
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
