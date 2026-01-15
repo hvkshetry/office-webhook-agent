@@ -1,10 +1,11 @@
 """
 Workflow executor using Claude Code SDK.
 
-Executes workflows by routing webhooks to slash commands inherited from ~/admin:
-- MCP servers (office-mcp, excel-mcp, doc-forge)
-- CLAUDE.md (executive assistant context)
-- Slash commands (/meetingminutes, /brief)
+Executes workflows by routing webhooks to slash commands inherited from your
+Claude Code project directory (configured via CLAUDE_PROJECT_DIR):
+- MCP servers (office-mcp, etc.)
+- CLAUDE.md (system context)
+- Slash commands (custom workflows)
 """
 
 import logging
@@ -31,6 +32,14 @@ async def execute_workflow(webhook_type: str, **params) -> Dict[str, Any]:
     """
     logger.info(f"Starting {webhook_type} workflow with params: {list(params.keys())}")
 
+    # Validate CLAUDE_PROJECT_DIR is configured
+    if not settings.CLAUDE_PROJECT_DIR:
+        raise RuntimeError(
+            "CLAUDE_PROJECT_DIR not configured. "
+            "Set it to your Claude Code project directory that contains "
+            ".mcp.json, CLAUDE.md, and .claude/commands/"
+        )
+
     try:
         prompt = get_webhook_prompt(webhook_type, **params)
         logger.info(f"Routing to slash command via Claude Code SDK")
@@ -42,7 +51,7 @@ async def execute_workflow(webhook_type: str, **params) -> Dict[str, Any]:
                 model="sonnet",
                 max_turns=settings.MAX_AGENT_ITERATIONS,
                 permission_mode="bypassPermissions",
-                cwd="/home/hvksh/admin",  # Inherit MCP servers, slash commands, CLAUDE.md
+                cwd=settings.CLAUDE_PROJECT_DIR,  # Inherit MCP servers, slash commands, CLAUDE.md
             )
         ):
             if hasattr(message, 'content'):

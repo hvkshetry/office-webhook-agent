@@ -42,19 +42,19 @@ def get_claude_credentials() -> str:
 
 
 class Settings(BaseSettings):
-    """Configuration for the Transcript Webhook Agent."""
+    """Configuration for the Office Webhook Agent."""
 
     # Microsoft Graph API
-    GRAPH_TOKEN_PATH: Path = Path("/home/hvksh/.office-mcp-tokens.json")
+    GRAPH_TOKEN_PATH: Path = Path.home() / ".office-mcp-tokens.json"
     GRAPH_CLIENT_ID: str = ""
     GRAPH_CLIENT_SECRET: str = ""
     GRAPH_TENANT_ID: str = "common"
-    USER_ID: str = "326d3b19-345b-440e-946d-f94e6fbf57f6"
+    USER_ID: str = ""  # Your Microsoft 365 user ID
 
     # Webhook Configuration
-    WEBHOOK_URL: str = "https://webhook.puranwater.com/webhook/transcripts"
-    WEBHOOK_LIFECYCLE_URL: str = "https://webhook.puranwater.com/webhook/lifecycle"
-    WEBHOOK_CLIENT_STATE: str = "transcript-webhook-secret"
+    WEBHOOK_URL: str = "https://your-tunnel.example.com/webhook/transcripts"
+    WEBHOOK_LIFECYCLE_URL: str = "https://your-tunnel.example.com/webhook/lifecycle"
+    WEBHOOK_CLIENT_STATE: str = ""  # Required: set a secure random string
     WEBHOOK_PORT: int = 8000
 
     # Subscription Settings
@@ -63,11 +63,14 @@ class Settings(BaseSettings):
 
     # Filtering - toggle to only process meetings you organized
     FILTER_BY_ORGANIZER: bool = False
-    ORGANIZER_USER_ID: str = "326d3b19-345b-440e-946d-f94e6fbf57f6"
+    ORGANIZER_USER_ID: str = ""  # Set to your user ID if filtering
 
     # Agent Settings
     MAX_AGENT_ITERATIONS: int = 20
     CLAUDE_MODEL: str = "claude-sonnet-4-5-20250929"
+
+    # Claude Code SDK working directory (inherits MCP servers, slash commands, CLAUDE.md)
+    CLAUDE_PROJECT_DIR: str = ""  # e.g., /home/user/my-claude-project
 
     class Config:
         env_file = ".env"

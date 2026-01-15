@@ -1,0 +1,30 @@
+# Systemd service file for Office Webhook Agent
+#
+# Installation:
+#   1. Copy this file: sudo cp office-webhook-agent.service.example /etc/systemd/system/office-webhook-agent.service
+#   2. Edit the file to replace placeholders with your actual paths
+#   3. Reload systemd: sudo systemctl daemon-reload
+#   4. Enable service: sudo systemctl enable office-webhook-agent
+#   5. Start service: sudo systemctl start office-webhook-agent
+#
+# Replace these placeholders:
+#   - YOUR_USERNAME: Your Linux username
+#   - /path/to/office-webhook-agent: Full path to this project
+#   - /path/to/node/bin: Path to Node.js bin directory (for Claude Code CLI)
+
+[Unit]
+Description=Office Webhook Agent - Claude Code SDK
+After=network.target
+
+[Service]
+Type=simple
+User=YOUR_USERNAME
+WorkingDirectory=/path/to/office-webhook-agent
+Environment="PATH=/path/to/node/bin:/path/to/office-webhook-agent/venv/bin:/usr/bin"
+Environment="HOME=/home/YOUR_USERNAME"
+ExecStart=/path/to/office-webhook-agent/venv/bin/uvicorn src.main:app --host 0.0.0.0 --port 8000
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

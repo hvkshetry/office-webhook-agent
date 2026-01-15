@@ -1,155 +1,211 @@
-# Transcript Webhook Agent
+# Office Webhook Agent
 
-A Claude Agent SDK application that automatically processes Teams meeting transcripts and creates comprehensive meeting minutes.
-
-## Features
-
-- **Automatic Transcript Processing**: Receives Microsoft Graph webhook notifications when new transcripts are created
-- **Claude-Powered Analysis**: Uses Claude to analyze transcripts and extract key information
-- **Email Distribution**: Sends formatted meeting minutes to all attendees
-- **Task Creation**: Creates Microsoft Planner tasks for action items
-
-## Architecture
+**Autocomplete for Office Work** — Just like GitHub Copilot transformed coding, this agent transforms knowledge work.
 
 ```
-Microsoft Graph API  →  FastAPI Webhook Server  →  Claude Agent SDK  →  Actions
-   (Transcript)            (Receives)              (Orchestrates)       (Email, Tasks)
+┌─────────────────────────────────────────────────────────────────────────┐
+│  SWE + IDE Autocomplete          │  Office Worker + Webhook Agent      │
+├──────────────────────────────────┼──────────────────────────────────────┤
+│  Type code → suggestions appear  │  Meeting ends → minutes drafted     │
+│  Commit → CI runs tests          │  Email arrives → response drafted   │
+│  PR opened → linter checks       │  Calendar event → briefing prepared │
+│  Review & approve suggestions    │  Review & approve drafts            │
+└─────────────────────────────────────────────────────────────────────────┘
 ```
+
+The human shifts from **doing** to **reviewing**. Same productivity pattern that made Copilot transformative for developers — now for everyone else.
+
+## How It Works
+
+```
+Microsoft 365 Event  →  Webhook  →  Claude Agent  →  Completed Work
+     (trigger)          (catch)      (execute)        (review)
+```
+
+1. **Something happens** in Microsoft 365 (meeting ends, email arrives, event approaches)
+2. **Webhook fires** to this agent
+3. **Claude executes** your custom workflow (slash command)
+4. **You review** the completed work (meeting minutes, draft email, briefing)
+
+## The DRY Architecture
+
+Workflows are defined as **slash commands** in your Claude Code project — not hardcoded in Python:
+
+```
+your-claude-project/
+├── .mcp.json                    # MCP servers (office-mcp, etc.)
+├── CLAUDE.md                    # System context
+└── .claude/commands/
+    ├── meetingminutes.md        # "Meeting ends" workflow
+    ├── email_responder.md       # "Email arrives" workflow
+    └── brief.md                 # "Event approaching" workflow
+```
+
+**Edit a slash command → Changes apply on next webhook.** No code deployment.
+
+This agent is just the webhook receiver and router. All the intelligence lives in your Claude Code project, which you can iterate on interactively.
+
+## Supported Workflows
+
+| Trigger | Slash Command | Output |
+|---------|---------------|--------|
+| Teams transcript ready | `/meetingminutes` | Email to attendees + Planner tasks |
+| Email received | `/email_responder` | Draft response (not sent) |
+| Calendar event soon | `/brief` | Briefing with context |
+
+Add more by creating new slash commands and webhook subscriptions.
 
 ## Prerequisites
 
-1. **Python 3.11+**
-2. **Claude Max Subscription** OR **Anthropic API Key**
-   - If you have Claude Max and use Claude Code CLI, no API key needed
-   - Otherwise, get an API key from https://console.anthropic.com
-3. **Microsoft Graph Authentication** - Uses existing office-mcp tokens
-4. **Cloudflare Account** - For persistent webhook URLs
+- **Python 3.11+**
+- **Claude Max subscription** with Claude Code CLI authenticated
+- **Microsoft 365** account with appropriate permissions
+- **Azure AD App Registration** with Graph API permissions
+- **office-mcp** for Microsoft 365 integration
+- **Cloudflare Tunnel** (or similar) for public webhook URL
 
 ## Quick Start
 
-### 1. Install Dependencies
+### 1. Clone and Install
 
 ```bash
-cd /home/hvksh/admin/transcript-webhook-agent
+git clone https://github.com/your-username/office-webhook-agent.git
+cd office-webhook-agent
+python3 -m venv venv
+source venv/bin/activate
 pip install -e .
 ```
 
-### 2. Configure Environment
+### 2. Configure
 
 ```bash
 cp .env.example .env
-# Edit .env with your API keys
+# Edit .env with your settings
 ```
 
-Required environment variables:
-- `WEBHOOK_CLIENT_STATE` - Secret for webhook validation
-- `GRAPH_TOKEN_PATH` - Path to office-mcp tokens (default: /home/hvksh/admin/.office-tokens/tokens.json)
+Key settings:
+- `CLAUDE_PROJECT_DIR` — Your Claude Code project with MCP servers and slash commands
+- `WEBHOOK_URL` — Public URL for Microsoft Graph to send notifications
+- `GRAPH_CLIENT_ID` / `GRAPH_CLIENT_SECRET` — Azure AD app credentials
+- `USER_ID` — Your Microsoft 365 user ID
 
-Optional (if not using Claude Code CLI credentials):
-- `ANTHROPIC_API_KEY` - Your Anthropic API key (not needed with Claude Max)
-
-### 3. Set Up Cloudflare Tunnel
+### 3. Set Up Webhook URL
 
 ```bash
+# Configure your domain
+export TUNNEL_DOMAIN=your-domain.com
+export TUNNEL_SUBDOMAIN=webhook
+
 ./scripts/setup_tunnel.sh
 ```
 
-This creates a persistent tunnel at `https://webhook.puranwater.com`
-
-### 4. Start the Server
+### 4. Start the Agent
 
 ```bash
-# Development
-uvicorn src.main:app --reload --port 8000
+# Terminal 1: Start the webhook server
+./start.sh
 
-# Production
-uvicorn src.main:app --host 0.0.0.0 --port 8000
-```
+# Terminal 2: Start the tunnel
+cloudflared tunnel run office-webhook
 
-### 5. Start the Tunnel
-
-In a separate terminal:
-```bash
-cloudflared tunnel run transcript-webhook
-```
-
-### 6. Create Subscription
-
-```bash
+# Terminal 3: Create the subscription
 python scripts/create_subscription.py
 ```
 
-## API Endpoints
+### 5. Test It
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/` | GET | API information |
-| `/health` | GET | Health check |
-| `/status` | GET | Subscription status |
-| `/webhook/transcripts` | POST | Microsoft Graph webhook |
-| `/webhook/lifecycle` | POST | Subscription lifecycle events |
+Schedule a Teams meeting with transcription enabled. When the meeting ends, the agent will:
+1. Receive the transcript webhook
+2. Execute your `/meetingminutes` slash command
+3. Send meeting minutes to all attendees
+4. Create Planner tasks for action items
 
-## Configuration
+You just review and approve.
 
-### Filtering
+## Production Deployment
 
-To only process meetings you organized:
-```env
-FILTER_BY_ORGANIZER=true
-```
-
-### Claude Model
-
-Default: `claude-sonnet-4-5-20250929`
-```env
-CLAUDE_MODEL=claude-sonnet-4-5-20250929
-```
-
-## Testing
+### Systemd Service
 
 ```bash
-# Start server first
-uvicorn src.main:app --reload --port 8000
+# Copy and customize the service file
+sudo cp office-webhook-agent.service.example /etc/systemd/system/office-webhook-agent.service
+sudo nano /etc/systemd/system/office-webhook-agent.service  # Edit paths
 
-# Run tests
-python scripts/test_webhook.py
+# Enable and start
+sudo systemctl daemon-reload
+sudo systemctl enable office-webhook-agent
+sudo systemctl start office-webhook-agent
 ```
+
+### Auto-Renewal
+
+The agent automatically renews Microsoft Graph subscriptions before they expire (configurable buffer in `.env`).
+
+## Adding New Workflows
+
+1. **Create a slash command** in your Claude Code project:
+   ```markdown
+   <!-- .claude/commands/my_workflow.md -->
+   ---
+   description: "My custom workflow"
+   ---
+
+   Instructions for Claude to execute when triggered...
+   ```
+
+2. **Add subscription** in `src/subscriptions/manager.py` for the new resource type
+
+3. **Add handler** in `src/webhook/handler.py` to route to your slash command
+
+4. **Restart** the agent — that's it!
 
 ## Project Structure
 
 ```
-transcript-webhook-agent/
+office-webhook-agent/
 ├── src/
-│   ├── main.py              # FastAPI app entry
-│   ├── config/              # Settings
-│   ├── webhook/             # Webhook handlers
-│   ├── subscriptions/       # Subscription management
-│   ├── agent/               # Claude agent logic
-│   ├── tools/               # Tool implementations
-│   └── graph/               # Microsoft Graph client
+│   ├── main.py                 # FastAPI application
+│   ├── config/settings.py      # Environment configuration
+│   ├── webhook/handler.py      # Webhook routing
+│   ├── agent/
+│   │   ├── meeting_minutes.py  # Claude Code SDK executor
+│   │   └── system_prompt.py    # Webhook → slash command routing
+│   ├── subscriptions/          # Graph API subscription management
+│   └── graph/                  # Authentication and API client
 ├── scripts/
-│   ├── setup_tunnel.sh      # Cloudflare Tunnel setup
-│   ├── create_subscription.py
-│   └── test_webhook.py
-└── .env.example
+│   ├── setup_tunnel.sh         # Cloudflare Tunnel setup
+│   └── create_subscription.py  # Subscription management
+├── .env.example                # Configuration template
+└── office-webhook-agent.service.example  # Systemd template
 ```
+
+## Security Considerations
+
+- **bypassPermissions mode**: The agent runs with elevated permissions to execute workflows autonomously. Ensure your Claude Code project and slash commands are trusted.
+- **Webhook validation**: Consider implementing `clientState` validation in production.
+- **Token storage**: Graph API tokens are stored locally; ensure appropriate file permissions.
 
 ## Troubleshooting
 
-### Token Errors
-The app reuses office-mcp tokens. If you get authentication errors:
-1. Use the office-mcp `authenticate` tool
-2. Verify tokens exist at the configured `GRAPH_TOKEN_PATH`
-
 ### Webhook Not Receiving
-1. Verify Cloudflare Tunnel is running
-2. Check subscription status: `curl http://localhost:8000/status`
-3. Verify webhook URL in subscription matches tunnel URL
+1. Verify tunnel is running: `curl https://your-webhook-url/health`
+2. Check subscription: `curl http://localhost:8000/status`
+3. Review logs: `journalctl -u office-webhook-agent -f`
 
-### Subscription Errors
-- "Subscription must be created before transcription starts" - This is normal; new transcripts will be processed
-- "lifecycleNotificationUrl required" - Already configured for subscriptions > 1 hour
+### Authentication Errors
+1. Re-authenticate office-mcp
+2. Check token file exists at `GRAPH_TOKEN_PATH`
+3. Verify Azure AD app permissions
+
+### Slash Command Not Found
+1. Verify `CLAUDE_PROJECT_DIR` points to correct directory
+2. Check slash command exists in `.claude/commands/`
+3. Test command manually in Claude Code CLI
 
 ## License
 
-Private - Circle H2O LLC
+MIT
+
+---
+
+*Built with [Claude Code SDK](https://github.com/anthropics/claude-code) and [office-mcp](https://github.com/your-username/office-mcp)*

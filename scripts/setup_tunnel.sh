@@ -1,16 +1,22 @@
 #!/bin/bash
-# Cloudflare Tunnel Setup Script for Transcript Webhook Agent
+# Cloudflare Tunnel Setup Script for Office Webhook Agent
 # This creates a persistent tunnel with a custom subdomain
 
 set -e
 
-TUNNEL_NAME="transcript-webhook"
-SUBDOMAIN="webhook"
-DOMAIN="puranwater.com"
-LOCAL_PORT=8000
+# Configuration - customize these for your setup
+TUNNEL_NAME="${TUNNEL_NAME:-office-webhook}"
+SUBDOMAIN="${TUNNEL_SUBDOMAIN:-webhook}"
+DOMAIN="${TUNNEL_DOMAIN:-example.com}"
+LOCAL_PORT="${WEBHOOK_PORT:-8000}"
 
-echo "Transcript Webhook Agent - Cloudflare Tunnel Setup"
-echo "=================================================="
+echo "Office Webhook Agent - Cloudflare Tunnel Setup"
+echo "==============================================="
+echo ""
+echo "Configuration:"
+echo "  Tunnel Name: $TUNNEL_NAME"
+echo "  Subdomain:   $SUBDOMAIN.$DOMAIN"
+echo "  Local Port:  $LOCAL_PORT"
 echo ""
 
 # Check if cloudflared is installed
@@ -82,9 +88,9 @@ EOF
 echo "Configuration saved to: $CONFIG_FILE"
 echo ""
 
-echo "=================================================="
+echo "==============================================="
 echo "Setup Complete!"
-echo "=================================================="
+echo "==============================================="
 echo ""
 echo "Your webhook URL will be: https://$SUBDOMAIN.$DOMAIN/webhook/transcripts"
 echo ""
